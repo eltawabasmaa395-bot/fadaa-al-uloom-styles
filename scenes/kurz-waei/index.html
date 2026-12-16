@@ -1,0 +1,64 @@
+<!doctype html><html lang="ar"><head><meta charset="utf-8">
+<style>@font-face{font-family:'Baloo';src:url('BalooBhaijaan2-Bold.ttf')}</style></head>
+<body><script type="module">
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { resolveScene } from "/core/runtime/cinema.js";
+import { clamp, lerp, smoothstep, Easing, createRng } from "/core/runtime/motion.js";
+const chapters=[[0,6,"هذاكر بكرة",""],[6,13,"المشكلة مش كسل",""],[13,20,"صغّر المهمة",""],[20,27,"خمس دقايق بس",""],[27,34,"خطوة صغيرة كل يوم",""],[34,40,"إيه أول صفحة؟",""]]
+ .map(([start,end,title,text])=>({start,end,title,text}));
+const st=new ExplainerStage({id:"kurz-waei",title:"هذاكر بكرة",fps:30,duration:40,bg:"#19398C",chapters,captions:[],
+ events:[[0.3,"whoosh"],[6.2,"pop"],[13.2,"chime"],[20.2,"pop"],[27.2,"chime"],[34.2,"whoosh"]].map(([t,sfx])=>({t,sfx}))});
+const g=st.ctx,{sin,cos,PI}=Math;
+const NAVY="#19398C",ORANGE="#FF7A1B",CREAM="#F5EEDC",BLUE="#42A5F5",DARK="#0E2260",GOLD="#FFD349";
+const rng=createRng(42); const stars=Array.from({length:140},()=>({x:rng(),y:rng(),r:1+rng()*3,p:rng()*6.28}));
+function bg(t){const gr=g.createLinearGradient(0,0,0,st.H);gr.addColorStop(0,"#1E47A8");gr.addColorStop(.55,NAVY);gr.addColorStop(1,DARK);
+ g.fillStyle=gr;g.fillRect(0,0,st.W,st.H);
+ for(const s of stars){g.globalAlpha=.35+.65*Math.abs(sin(t*1.4+s.p));g.fillStyle="#FFF";g.beginPath();g.arc(s.x*st.W,(s.y*st.H+t*12)%st.H,s.r,0,7);g.fill();}
+ g.globalAlpha=1;}
+function disc(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+function planet(x,y,r,c1,c2,t){const gr=g.createRadialGradient(x-r*.4,y-r*.4,r*.1,x,y,r);gr.addColorStop(0,c2);gr.addColorStop(1,c1);
+ g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();
+ g.save();g.beginPath();g.arc(x,y,r,0,7);g.clip();g.fillStyle="rgba(0,0,0,.18)";g.beginPath();g.ellipse(x-r*.75,y,r*.55,r*1.05,0,0,7);g.fill();
+ g.fillStyle="rgba(255,255,255,.16)";for(let i=0;i<4;i++){g.beginPath();g.ellipse(x+sin(t*.5+i)*r*.3,y-r*.5+i*r*.33,r*.55,r*.09,0,0,7);g.fill();}g.restore();
+ g.strokeStyle=GOLD;g.lineWidth=14;g.beginPath();g.ellipse(x,y+r*.12,r*1.55,r*.34,-.18,0,7);g.stroke();}
+function label(txt,y,size=96,color=CREAM){st.drawText(txt,st.W/2,y,{size,weight:800,family:"Baloo",align:"center",baseline:"middle",color,shadowBlur:18,role:"concept"});}
+function chip(txt,x,y,c){const w=st.ctx.measureText(txt).width;g.fillStyle=c;g.beginPath();g.roundRect(x-190,y-58,380,116,58);g.fill();
+ st.drawText(txt,x,y+4,{size:64,weight:800,family:"Baloo",align:"center",baseline:"middle",color:"#fff",role:"chip"});}
+function book(x,y,s,open,t){g.save();g.translate(x,y+sin(t*1.6)*14);g.scale(s,s);
+ g.fillStyle=ORANGE;g.beginPath();g.roundRect(-260,-190,520,380,36);g.fill();
+ g.fillStyle=CREAM;g.beginPath();g.roundRect(-228,-158,456,316,24);g.fill();
+ g.strokeStyle=NAVY;g.lineWidth=10;g.beginPath();g.moveTo(0,-158);g.lineTo(0,158);g.stroke();
+ g.strokeStyle=BLUE;g.lineWidth=13;g.lineCap="round";
+ for(let i=0;i<5;i++){const w=150*(0.6+0.4*sin(i*2+t));g.beginPath();g.moveTo(-185,-100+i*52);g.lineTo(-185+w,-100+i*52);g.stroke();
+  g.beginPath();g.moveTo(185,-100+i*52);g.lineTo(185-w,-100+i*52);g.stroke();}
+ disc(0,0,44,GOLD);st.drawText("؟",0,4,{size:64,weight:800,family:"Baloo",align:"center",baseline:"middle",color:NAVY,role:"concept"});
+ g.restore();}
+function clock(x,y,r,t){disc(x,y,r+22,ORANGE);disc(x,y,r,CREAM);
+ g.strokeStyle=NAVY;g.lineCap="round";
+ for(let i=0;i<12;i++){const a=i*PI/6;g.lineWidth=i%3?6:12;g.beginPath();g.moveTo(x+cos(a)*(r-34),y+sin(a)*(r-34));g.lineTo(x+cos(a)*(r-12),y+sin(a)*(r-12));g.stroke();}
+ const a=-PI/2+t*1.25;g.lineWidth=20;g.beginPath();g.moveTo(x,y);g.lineTo(x+cos(a)*r*.68,y+sin(a)*r*.68);g.stroke();
+ const b=-PI/2+t*.21;g.lineWidth=14;g.strokeStyle=ORANGE;g.beginPath();g.moveTo(x,y);g.lineTo(x+cos(b)*r*.45,y+sin(b)*r*.45);g.stroke();disc(x,y,20,NAVY);}
+const shots=[
+ (lt,p,t)=>{planet(540,760,300,ORANGE,"#FFB26B",t);label("هذاكر بكرة",330,120);chip("بكرة؟",540,1330,ORANGE);book(540,1620,.72,1,t);},
+ (lt,p,t)=>{label("المشكلة مش كسل",330,104);
+   g.fillStyle="#122B6B";g.beginPath();g.moveTo(60,1500);g.lineTo(400,760);g.lineTo(680,1500);g.closePath();g.fill();
+   g.fillStyle=BLUE;g.beginPath();g.moveTo(400,1500);g.lineTo(720,860);g.lineTo(1020,1500);g.closePath();g.fill();
+   disc(400,760,54,CREAM);chip("كل المنهج",540,1620,ORANGE);label("كبير أوي في دماغك",620,76,GOLD);},
+ (lt,p,t)=>{label("صغّر المهمة",330,110);
+   const s=lerp(1.15,.55,Easing.easeOutCubic(clamp(p*1.6)));book(540,900,s,1,t);
+   if(p>.45)chip("صفحة واحدة",540,1420,ORANGE);},
+ (lt,p,t)=>{label("خمس دقايق بس",330,110);clock(540,940,320,lt);
+   st.drawText("5",540,940,{size:1,family:"Baloo",align:"center",color:"#fff",role:"concept"});
+   chip("ابدأ دلوقتي",540,1480,BLUE);},
+ (lt,p,t)=>{label("خطوة صغيرة كل يوم",330,96);
+   for(let i=0;i<5;i++){const q=clamp((lt-i*.9)/.6);if(q<=0)continue;const y=1500-i*190,x=240+i*150;
+     g.fillStyle=[ORANGE,BLUE,GOLD,CREAM,ORANGE][i];g.beginPath();g.roundRect(x-105,y-42*q,210,84,28);g.fill();
+     disc(x,y-95*q,34,"#fff");}
+   planet(860,520,120,ORANGE,"#FFB26B",t);chip("وعي",540,1700,NAVY);},
+ (lt,p,t)=>{label("إيه أول صفحة؟",330,112);planet(540,900,320,BLUE,"#9AD1FF",t);
+   st.drawText("؟",540,905,{size:300,weight:800,family:"Baloo",align:"center",baseline:"middle",color:"#fff",shadowBlur:24,role:"concept"});
+   chip("اكتبها في التعليقات",540,1500,ORANGE);}
+];
+st.start((t)=>{bg(t);const{index,localT,progress}=resolveScene(t,chapters);g.save();g.lineCap="round";g.lineJoin="round";
+ shots[index](localT,progress,t);g.restore();});
+</script></body></html>
