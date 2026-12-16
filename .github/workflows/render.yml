@@ -19,6 +19,7 @@ jobs:
           git clone --depth 1 https://github.com/doorlessai/explainer-video.git engine
           cd engine && npm install --ignore-scripts
           npx playwright install --with-deps chromium
+          pip install --quiet numpy pillow
       - name: Render MP4
         run: |
           mkdir -p engine/custom
