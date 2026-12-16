@@ -20,6 +20,7 @@ jobs:
           cd engine && npm install --ignore-scripts
           npx playwright install --with-deps chromium
           pip install --quiet numpy pillow scipy
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Render MP4
         run: |
           mkdir -p engine/custom
