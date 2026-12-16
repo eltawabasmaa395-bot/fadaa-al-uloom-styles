@@ -1,0 +1,32 @@
+name: Render video
+on:
+  workflow_dispatch:
+    inputs:
+      scene:
+        description: "المشهد"
+        type: choice
+        options: [clean-waei, kurz-waei]
+        default: clean-waei
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install engine
+        run: |
+          git clone --depth 1 https://github.com/doorlessai/explainer-video.git engine
+          cd engine && npm install --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Render MP4
+        run: |
+          mkdir -p engine/custom
+          cp -r scenes/${{ inputs.scene }} engine/custom/
+          cd engine
+          CHROME_PATH=$(find ~/.cache/ms-playwright -name chrome -path '*chrome-linux*' | head -1) \
+            bash skills/explainer-video/scripts/quick-render.sh custom/${{ inputs.scene }}/index.html $GITHUB_WORKSPACE/video.mp4 9:16
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ inputs.scene }}
+          path: video.mp4
